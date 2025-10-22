@@ -2,17 +2,31 @@ import Patient from "../models/patient.js";
 
 // Get all patients
 export const getPatients = async (req, res) => {
-  const patients = await Patient.find();
-  res.json(patients);
+  try {
+    const patients = await Patient.find().sort({ createdAt: -1 });
+    res.status(200).json(patients);
+  } catch(error) {
+    res.status(500).json({ message: error.message });
+  }
 };
 
 // Add new patient
 export const addPatient = async (req, res) => {
   try {
     const patient = new Patient(req.body);
-    const saved = await patient.save();
-    res.status(201).json(saved);
-  } catch (err) {
-    res.status(400).json({ message: err.message });
+    await patient.save();
+    res.status(201).json({ message: "Patient added successfully", patient });
+  } catch(error) {
+    res.status(400).json({ message: error.message });
+  }
+};
+
+export const getPatientById = async (req, res) => {
+  try{
+    const patient = await Patient.findById(req.params.id);
+    if(!patient) return res.status(404).json({ message: "Patient not found" });
+    res.status(200).json(patient);
+  } catch(error) {
+    res.status(500).json({ message: error.message });
   }
 };

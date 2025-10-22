@@ -1,7 +1,6 @@
-import user from "../models/user";  
-
+import User from "../models/user.js";
 // Get all users
-export const getUsers = async (req, res) => {
+export const getUser = async (req, res) => {
   const users = await User.find();
   res.json(users);
 };
