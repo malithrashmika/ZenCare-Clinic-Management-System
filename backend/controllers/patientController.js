@@ -13,10 +13,17 @@ export const getPatients = async (req, res) => {
 // Add new patient
 export const addPatient = async (req, res) => {
   try {
+    const existingPatient = await Patient.findOne({ phone: req.body.phone });
+    if (existingPatient) {
+      return res.status(400).json({ message: "Patient already exists" });
+    }
     const patient = new Patient(req.body);
     await patient.save();
     res.status(201).json({ message: "Patient added successfully", patient });
   } catch(error) {
+    if (error.code === 11000) {
+      return res.status(400).json({ message: "Duplicate entry detected" });
+    }
     res.status(400).json({ message: error.message });
   }
 };
