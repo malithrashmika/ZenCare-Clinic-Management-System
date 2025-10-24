@@ -29,13 +29,10 @@ const patientSchema = new mongoose.Schema(
       type: String,
       required: false,
     },
-    createdAt: {
-      type: Date,
-      default: Date.now,
-    },
   },
   {
     versionKey: false,
+    timestamps: true,
   }
 );
 

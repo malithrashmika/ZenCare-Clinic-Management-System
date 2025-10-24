@@ -29,12 +29,8 @@ const doctorSchema = new mongoose.Schema(
       type: String, // Example: "09:00 AM - 05:00 PM"
       required: true,
     },
-    createdAt: {
-      type: Date,
-      default: Date.now,
-    },
   },
-  { versionKey: false }
+  { versionKey: false, timestamps: true }
 );
 
 export default mongoose.model("Doctor", doctorSchema);
