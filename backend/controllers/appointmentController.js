@@ -37,7 +37,7 @@ export const getAppointmentById = async (req, res) => {
 // Add new appointment
 export const addAppointment = async (req, res) => {
   try {
-    const { patient, doctor, date } = req.body;
+    const { patient, doctor, date, reason } = req.body;
 
     if (patient) {
       const existingPatient = await Patient.findById(patient);
@@ -55,10 +55,12 @@ export const addAppointment = async (req, res) => {
       }
     } 
 
-    // 4. Create appointment
-    const appointment = new Appointment({ patient, doctor, date, reason });
-    await appointment.save();
-
+    const appointment = await Appointment.create({
+      patient,
+      doctor,
+      date,
+      reason,
+    });
     await sendEmail(
         appointment.patientEmail,
         "Appointment Confirmation",
@@ -68,36 +70,25 @@ export const addAppointment = async (req, res) => {
           <p>Thank you for choosing our clinic!</p>`
     );
 
-    res.status(201).json({ message: "Appointment created successfully", appointment });
+    res.status(201).json({ success: true,message: "Appointment created successfully", appointment });
 
   } catch (error) {
     res.status(400).json({ message: error.message });
   }
 };
 
-// Update appointment
-export const updateAppointmentStatus = async (req, res) => {
+// Update Appointment
+export const updateAppointment = async (req, res) => {
   try {
-    const { id } = req.params;
-    const { status } = req.body;
     const appointment = await Appointment.findByIdAndUpdate(
-      id,
-      { status },
+      req.params.id,
+      req.body,
       { new: true }
     );
-
-    if (!appointment) return res.status(404).json({ message: "Not found" });
-
-    // ✅ Send status update email
-    await sendEmail(
-      appointment.patientEmail,
-      `Appointment ${status}`,
-      `<h3>Hi ${appointment.patientName},</h3>
-       <p>Your appointment with Dr. ${appointment.doctorName} on ${appointment.date} 
-       has been marked as <b>${status}</b>.</p>`
-    );
-
-    res.json(appointment);
+    if (!appointment) {
+      return res.status(404).json({ message: "Appointment not found" });
+    }
+    res.status(200).json({ message: "Appointment updated", appointment });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
