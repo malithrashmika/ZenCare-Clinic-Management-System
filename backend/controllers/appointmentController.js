@@ -2,6 +2,10 @@ import Appointment from "../models/appointment.js";
 import { sendEmail } from "../services/emailService.js";
 import Patient from "../models/patient.js";
 import Doctor from "../models/doctor.js";
+import { scheduleReminder } from "../agenda.js";
+
+console.log("ScheduleReminder:", scheduleReminder);
+
 
 // Get all appointments
 export const getAppointments = async (req, res) => {
@@ -24,7 +28,7 @@ export const getAppointmentById = async (req, res) => {
   try {
     const appointment = await Appointment.findById(req.params.id)
       .populate("patient", "name email phone")
-      .populate("doctor", "name specialization");   
+      .populate("doctor", "name specialization");
 
     if (!appointment) return res.status(404).json({ message: "Appointment not found" });
 
@@ -34,46 +38,49 @@ export const getAppointmentById = async (req, res) => {
   }
 };
 
-// Add new appointment
 export const addAppointment = async (req, res) => {
   try {
-    const { patient, doctor, date, reason } = req.body;
+    const { patientId, doctorId, date, reason } = req.body;
 
-    if (patient) {
-      const existingPatient = await Patient.findById(patient);
-      if (!existingPatient) return res.status(404).json({ message: "Patient not found" });
+    if (!patientId || !doctorId || !date) {
+      return res.status(400).json({ message: "patientId, doctorId, and date are required" });
     }
 
-    if (doctor) {
-      const existingDoctor = await Doctor.findById(doctor);
-      if (!existingDoctor) return res.status(404).json({ message: "Doctor not found" });
+    // ✅ Fetch patient and doctor first
+    const patient = await Patient.findById(patientId);
+    if (!patient) return res.status(404).json({ message: "Patient not found" });
 
-      // Check for overlapping if date also provided
-      if (date) {
-        const overlapping = await Appointment.findOne({ doctor, date, _id: { $ne: req.params.id } });
-        if (overlapping) return res.status(400).json({ message: "Doctor is already booked at this time" });
-      }
-    } 
+    const doctor = await Doctor.findById(doctorId);
+    if (!doctor) return res.status(404).json({ message: "Doctor not found" });
 
+    // ✅ Create the appointment
     const appointment = await Appointment.create({
-      patient,
-      doctor,
+      patient: patient._id,
+      doctor: doctor._id,
       date,
       reason,
     });
-    await sendEmail(
-        appointment.patientEmail,
-        "Appointment Confirmation",
-         `<h3>Hi ${appointment.patientName},</h3>
-          <p>Your appointment with Dr. ${appointment.doctorName} is confirmed for 
-          <b>${appointment.date}</b> at <b>${appointment.time}</b>.</p>
-          <p>Thank you for choosing our clinic!</p>`
-    );
+    // populate email and name for reminder
+    await appointment.populate([
+      { path: "patient", select: "name email" },
+      { path: "doctor", select: "name" },
+    ]);
+    
+    await scheduleReminder({
+      _id: appointment._id,         // ✅ Corrected
+      patientEmail: patient.email,
+      doctorName: doctor.name,
+      date,
+    });
 
-    res.status(201).json({ success: true,message: "Appointment created successfully", appointment });
 
+    return res.status(201).json({
+      message: "Appointment created successfully and reminder scheduled",
+      appointment,
+    });
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    console.error("❌ Appointment creation error:", error);
+    return res.status(500).json({ message: error.message });
   }
 };
 
@@ -102,6 +109,7 @@ export const markAppointmentCompleted = async (req, res) => {
 
     appointment.status = "Completed";
     await appointment.save();
+    // If doctor marks as completed → send thank-you email
 
     res.status(200).json({ message: "Appointment marked as completed", appointment });
   } catch (error) {
@@ -121,19 +129,4 @@ export const markAppointmentCancelled = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
-
-export const autoExpireAppointments = async () => {
-  try {
-    const now = new Date();
-    const updated = await Appointment.updateMany(
-      { date: { $lt: now }, status: "Scheduled" },
-      { $set: { status: "Expired" } }
-    );
-
-    if (updated.modifiedCount > 0) {
-      console.log(`⏰ Auto-expired ${updated.modifiedCount} missed appointments`);
-    }
-  } catch (error) {
-    console.error("Error auto-expiring appointments:", error.message);
-  }
-};
+// Auto-expire old appointments
