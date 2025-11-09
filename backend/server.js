@@ -2,15 +2,11 @@ import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
 import connectDB from "./config/db.js";
+import {startAgenda} from "./agenda.js";
 import routes from "./routes/index.js";
-import cron from "node-cron";
-import { autoExpireAppointments } from "./controllers/appointmentController.js";
 
 
 dotenv.config();
-
-// Connect to Database
-connectDB();
 
 const app = express();
 
@@ -26,17 +22,12 @@ app.get("/", (req, res) => {
 // Routes
 app.use("/", routes);
 
-import "./cron/appointmentCron.js";
 
-// 🕒 Schedule auto-expire check
-cron.schedule("0 * * * *", () => {
-  console.log("⏰ Running auto-expiry check...");
-  autoExpireAppointments();
-});
+// Connect DB and start Agenda
+connectDB();
 
-// Run once on server start
-autoExpireAppointments();
-
+// ✅ Start Agenda
+startAgenda();
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
