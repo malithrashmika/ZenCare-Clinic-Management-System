@@ -20,6 +20,7 @@ export const addDoctor = async (req, res) => {
     }
     const doctor = new Doctor(req.body);
     await doctor.save();
+    await sendDoctorCreated(doctor);
     res.status(201).json({ message: "Doctor added successfully", doctor });
   } catch (error) {
     if (error.code === 11000) {

@@ -1,10 +1,10 @@
 import Appointment from "../models/appointment.js";
-import { sendEmail } from "../services/emailService.js";
+import { sendAppointmentCreated } from "../services/emailService.js";
 import Patient from "../models/patient.js";
 import Doctor from "../models/doctor.js";
-import { scheduleReminder } from "../agenda.js";
+import { scheduleAppointmentReminder, scheduleAppointmentCreatedEmail, scheduleAppointmentCancelledEmail, scheduleAppointmentExpiredEmail, scheduleAppointmentRescheduledEmail } from "../agenda.js";
 
-console.log("ScheduleReminder:", scheduleReminder);
+console.log("ScheduleReminder:", scheduleAppointmentReminder);
 
 
 // Get all appointments
@@ -46,33 +46,32 @@ export const addAppointment = async (req, res) => {
       return res.status(400).json({ message: "patientId, doctorId, and date are required" });
     }
 
-    // ✅ Fetch patient and doctor first
+    // ✅ Fetch patient and doctor
     const patient = await Patient.findById(patientId);
     if (!patient) return res.status(404).json({ message: "Patient not found" });
 
     const doctor = await Doctor.findById(doctorId);
     if (!doctor) return res.status(404).json({ message: "Doctor not found" });
 
-    // ✅ Create the appointment
+    // ✅ Create appointment
     const appointment = await Appointment.create({
       patient: patient._id,
       doctor: doctor._id,
       date,
       reason,
     });
-    // populate email and name for reminder
+
+    // ✅ Populate required fields for email
     await appointment.populate([
       { path: "patient", select: "name email" },
-      { path: "doctor", select: "name" },
+      { path: "doctor", select: "name email" },
     ]);
-    
-    await scheduleReminder({
-      _id: appointment._id,         // ✅ Corrected
-      patientEmail: patient.email,
-      doctorName: doctor.name,
-      date,
-    });
 
+    console.log("📅 Appointment before email:", appointment);
+
+    // ✅ Schedule confirmation & reminder emails
+    await scheduleAppointmentCreatedEmail(appointment);
+    await scheduleAppointmentReminder(appointment);
 
     return res.status(201).json({
       message: "Appointment created successfully and reminder scheduled",
@@ -83,6 +82,7 @@ export const addAppointment = async (req, res) => {
     return res.status(500).json({ message: error.message });
   }
 };
+
 
 // Update Appointment
 export const updateAppointment = async (req, res) => {
@@ -123,6 +123,7 @@ export const markAppointmentCancelled = async (req, res) => {
 
     appointment.status = "Cancelled";
     await appointment.save();
+    await sendAppointmentCancelled(appointment);
 
     res.status(200).json({ message: "Appointment cancelled successfully", appointment });
   } catch (error) {
