@@ -1,8 +1,8 @@
 import Appointment from "../models/appointment.js";
-import { sendAppointmentCreated } from "../services/emailService.js";
+import { sendAppointmentCreated, sendAppointmentCancelled } from "../services/emailService.js";
 import Patient from "../models/patient.js";
 import Doctor from "../models/doctor.js";
-import { scheduleAppointmentReminder, scheduleAppointmentCreatedEmail, scheduleAppointmentCancelledEmail, scheduleAppointmentExpiredEmail, scheduleAppointmentRescheduledEmail } from "../agenda.js";
+import { scheduleAppointmentReminder } from "../agenda.js";
 
 console.log("ScheduleReminder:", scheduleAppointmentReminder);
 
@@ -46,14 +46,12 @@ export const addAppointment = async (req, res) => {
       return res.status(400).json({ message: "patientId, doctorId, and date are required" });
     }
 
-    // ✅ Fetch patient and doctor
     const patient = await Patient.findById(patientId);
     if (!patient) return res.status(404).json({ message: "Patient not found" });
 
     const doctor = await Doctor.findById(doctorId);
     if (!doctor) return res.status(404).json({ message: "Doctor not found" });
 
-    // ✅ Create appointment
     const appointment = await Appointment.create({
       patient: patient._id,
       doctor: doctor._id,
@@ -61,7 +59,6 @@ export const addAppointment = async (req, res) => {
       reason,
     });
 
-    // ✅ Populate required fields for email
     await appointment.populate([
       { path: "patient", select: "name email" },
       { path: "doctor", select: "name email" },
@@ -69,8 +66,7 @@ export const addAppointment = async (req, res) => {
 
     console.log("📅 Appointment before email:", appointment);
 
-    // ✅ Schedule confirmation & reminder emails
-    await scheduleAppointmentCreatedEmail(appointment);
+    await sendAppointmentCreated(appointment);
     await scheduleAppointmentReminder(appointment);
 
     return res.status(201).json({
@@ -82,7 +78,6 @@ export const addAppointment = async (req, res) => {
     return res.status(500).json({ message: error.message });
   }
 };
-
 
 // Update Appointment
 export const updateAppointment = async (req, res) => {

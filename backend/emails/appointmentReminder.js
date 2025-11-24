@@ -4,9 +4,9 @@ export const appointmentReminderEmail = (appointment) => `
       <h2 style="color:#1976d2;text-align:center;">Zencare Clinic</h2>
       <hr style="border:none;border-top:1px solid #eee;margin:20px 0;">
       <h3>📅 Appointment Reminder</h3>
-      <p style="font-size:16px;color:#444;">Dear <b>${appointment.patientName}</b>, this is a friendly reminder for your upcoming appointment.</p>
+      <p style="font-size:16px;color:#444;">Dear <b>${appointment.patient.name}</b>, this is a friendly reminder for your upcoming appointment.</p>
       <ul style="font-size:15px;color:#333;line-height:1.6;">
-        <li><strong>Doctor:</strong> ${appointment.doctorName}</li>
+        <li><strong>Doctor:</strong> ${appointment.doctor.name}</li>
         <li><strong>Date:</strong> ${new Date(appointment.date).toLocaleDateString()}</li>
         <li><strong>Time:</strong> ${new Date(appointment.date).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })}</li>
       </ul>

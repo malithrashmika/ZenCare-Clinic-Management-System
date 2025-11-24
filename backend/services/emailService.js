@@ -7,7 +7,8 @@ import { appointmentExpiredEmail } from "../emails/appointmentExpired.js";
 import { doctorCreatedEmail } from "../emails/doctorCreated.js";
 import { patientCreatedEmail } from "../emails/patientCreated.js";
 
-export const sendEmail = async (to, subject, html) => {
+
+export const sendEmail = async ({to, subject, html}) => {
   if (!to) {
     console.error("❌ Email send failed: No recipient address provided.");
     return;
@@ -16,35 +17,67 @@ export const sendEmail = async (to, subject, html) => {
   try {
     await transporter.sendMail({
       from: `"Zencare Clinic" <${process.env.EMAIL_USER}>`,
-      to: appointment?.patient?.email,   // ✅ CORRECT!
-      subject: "Appointment Confirmation – Zencare Clinic",
-      html: htmlTemplate(appointment),
+      to,
+      subject,
+      html,
     });
-    console.log("📧 Email To:", appointment?.patient?.email);
+
     console.log(`📧 Email sent to ${to} | Subject: ${subject}`);
   } catch (err) {
     console.error("❌ Error sending email:", err.message);
   }
 };
 
-// The specialized methods remain the same (just using sendEmail)
-export const sendAppointmentReminder = (appointment) =>
-  sendEmail(appointment.patientEmail, "Appointment Reminder", appointmentReminderEmail(appointment));
+// Specialized email senders
 
-export const sendAppointmentCreated = (appointment) =>
-  sendEmail(appointment.patientEmail, "Appointment Confirmation", appointmentCreatedEmail(appointment));
+export const sendAppointmentReminder = (appointment) =>
+  sendEmail(
+    appointment.patient.email,
+    "Appointment Reminder",
+    appointmentReminderEmail(appointment)
+  );
+
+export const sendAppointmentCreated =async (appointment) =>{
+  if (!appointment || !appointment.patient?.email) return;
+    console.log(appointment.patient.email,appointment.doctor.email);
+  await sendEmail({
+    to: appointment.patient.email,
+    subject: "Appointment Confirmation",
+    html: appointmentCreatedEmail(appointment),
+  });
+};
 
 export const sendAppointmentCancelled = (appointment) =>
-  sendEmail(appointment.patientEmail, "Appointment Cancelled", appointmentCancelledEmail(appointment));
+  sendEmail(
+    appointment.patient.email,
+    "Appointment Cancelled",
+    appointmentCancelledEmail(appointment)
+  );
 
 export const sendAppointmentRescheduled = (appointment) =>
-  sendEmail(appointment.patientEmail, "Appointment Rescheduled", appointmentRescheduledEmail(appointment));
+  sendEmail(
+    appointment.patient.email,
+    "Appointment Rescheduled",
+    appointmentRescheduledEmail(appointment)
+  );
 
 export const sendAppointmentExpired = (appointment) =>
-  sendEmail(appointment.patientEmail, "Appointment Expired", appointmentExpiredEmail(appointment));
+  sendEmail(
+    appointment.patient.email,
+    "Appointment Expired",
+    appointmentExpiredEmail(appointment)
+  );
 
 export const sendDoctorCreated = (doctor) =>
-  sendEmail(doctor.email, "Welcome to Zencare Clinic", doctorCreatedEmail(doctor));
+  sendEmail(
+    doctor.email,
+    "Welcome to Zencare Clinic",
+    doctorCreatedEmail(doctor)
+  );
 
 export const sendPatientCreated = (patient) =>
-  sendEmail(patient.email, "Welcome to Zencare Clinic", patientCreatedEmail(patient));
+  sendEmail(
+    patient.email,
+    "Welcome to Zencare Clinic",
+    patientCreatedEmail(patient)
+  );
