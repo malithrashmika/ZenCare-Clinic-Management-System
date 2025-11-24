@@ -1,4 +1,4 @@
-export const doctorCreatedEmail = (doctor) => `
+export const doctorCreated = (doctor) => `
   <div style="font-family:'Segoe UI',sans-serif;background:#f7f9fb;padding:20px;">
     <div style="max-width:600px;background:white;margin:auto;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,0.1);padding:20px;">
       <h2 style="color:#1976d2;text-align:center;">Zencare Clinic</h2>

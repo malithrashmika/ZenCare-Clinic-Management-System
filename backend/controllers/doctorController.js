@@ -1,4 +1,5 @@
 import Doctor from "../models/doctor.js";
+import { sendDoctorCreated } from "../services/emailService.js";
 
 // Get all doctors
 export const getDoctors = async (req, res) => {

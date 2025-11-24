@@ -4,8 +4,8 @@ import { appointmentCreatedEmail } from "../emails/appointmentCreated.js";
 import { appointmentCancelledEmail } from "../emails/appointmentCancelled.js";
 import { appointmentRescheduledEmail } from "../emails/appointmentRescheduled.js";
 import { appointmentExpiredEmail } from "../emails/appointmentExpired.js";
-import { doctorCreatedEmail } from "../emails/doctorCreated.js";
-import { patientCreatedEmail } from "../emails/patientCreated.js";
+import { doctorCreated } from "../emails/doctorCreated.js";
+import { patientCreated } from "../emails/patientCreated.js";
 
 
 export const sendEmail = async ({to, subject, html}) => {
@@ -48,36 +48,41 @@ export const sendAppointmentCreated =async (appointment) =>{
 };
 
 export const sendAppointmentCancelled = (appointment) =>
-  sendEmail(
-    appointment.patient.email,
-    "Appointment Cancelled",
-    appointmentCancelledEmail(appointment)
-  );
+  sendEmail({
+    to: appointment.patient.email,
+    subject: "Appointment Cancelled",
+    html: appointmentCancelledEmail(appointment)
+  });
 
 export const sendAppointmentRescheduled = (appointment) =>
-  sendEmail(
-    appointment.patient.email,
-    "Appointment Rescheduled",
-    appointmentRescheduledEmail(appointment)
-  );
+  sendEmail({
+    to:appointment.patient.email,
+    subject:"Appointment Rescheduled",
+    html:appointmentRescheduledEmail(appointment)
+  });
 
 export const sendAppointmentExpired = (appointment) =>
-  sendEmail(
-    appointment.patient.email,
-    "Appointment Expired",
-    appointmentExpiredEmail(appointment)
-  );
+  sendEmail({
+    to: appointment.patient.email,
+    subject: "Appointment Expired",
+    html: appointmentExpiredEmail(appointment)
+  });
 
 export const sendDoctorCreated = (doctor) =>
-  sendEmail(
-    doctor.email,
-    "Welcome to Zencare Clinic",
-    doctorCreatedEmail(doctor)
-  );
-
+  sendEmail({
+    to:doctor.email,
+    subject: "Welcome to Zencare Clinic",
+    html: doctorCreated(doctor)
+  });
 export const sendPatientCreated = (patient) =>
-  sendEmail(
-    patient.email,
-    "Welcome to Zencare Clinic",
-    patientCreatedEmail(patient)
-  );
+  sendEmail({
+    to: patient.email,
+    subject: "Welcome to Zencare Clinic",
+    html: patientCreated(patient)
+  });
+export const sendUserCreated = (user) =>
+  sendEmail({
+    to:user.email,
+    subject:"Welcome to Zencare Clinic",
+    html: userCreated(user)
+  });

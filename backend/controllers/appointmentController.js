@@ -1,8 +1,9 @@
 import Appointment from "../models/appointment.js";
-import { sendAppointmentCreated, sendAppointmentCancelled } from "../services/emailService.js";
+import { sendAppointmentCreated, sendAppointmentCancelled ,sendAppointmentRescheduled } from "../services/emailService.js";
 import Patient from "../models/patient.js";
 import Doctor from "../models/doctor.js";
-import { scheduleAppointmentReminder } from "../agenda.js";
+import { scheduleAppointmentReminder,scheduleAppointmentExpiredEmail } from "../agenda.js";
+import { createInvoiceForAppointment } from "../services/invoiceService.js";
 
 console.log("ScheduleReminder:", scheduleAppointmentReminder);
 
@@ -90,6 +91,12 @@ export const updateAppointment = async (req, res) => {
     if (!appointment) {
       return res.status(404).json({ message: "Appointment not found" });
     }
+    await appointment.populate([
+      { path: "patient", select: "name email" },
+      { path: "doctor", select: "name email" },
+    ]);
+
+    sendAppointmentRescheduled(appointment);
     res.status(200).json({ message: "Appointment updated", appointment });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -106,6 +113,14 @@ export const markAppointmentCompleted = async (req, res) => {
     await appointment.save();
     // If doctor marks as completed → send thank-you email
 
+    await appointment.populate([
+      { path: "patient", select: "name email" },
+      { path: "doctor", select: "name email" },
+    ]);
+
+    await sendAppointmentCompleted(appointment);
+    await scheduleAppointmentExpiredEmail(appointment);
+
     res.status(200).json({ message: "Appointment marked as completed", appointment });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -118,6 +133,13 @@ export const markAppointmentCancelled = async (req, res) => {
 
     appointment.status = "Cancelled";
     await appointment.save();
+    await sendAppointmentCancelled(appointment);
+
+    await appointment.populate([
+      { path: "patient", select: "name email" },
+      { path: "doctor", select: "name email" },
+    ]);
+
     await sendAppointmentCancelled(appointment);
 
     res.status(200).json({ message: "Appointment cancelled successfully", appointment });
