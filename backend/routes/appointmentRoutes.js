@@ -1,20 +1,27 @@
 import express from "express";
 import {
   getAppointments,
+  getAppointmentById,
   addAppointment,
   updateAppointment,
-  getAppointmentById,
-  markAppointmentCompleted,
-  markAppointmentCancelled,
+  updateAppointmentStatus,
 } from "../controllers/appointmentController.js";
 
 const router = express.Router();
 
+// 📝 Get all appointments with optional filters (status, doctor)
 router.get("/", getAppointments);
-router.post("/", addAppointment);
-router.put("/:id", updateAppointment);
+
+// 📝 Get single appointment by ID
 router.get("/:id", getAppointmentById);
-router.patch("/:id/complete", markAppointmentCompleted);
-router.patch("/:id/cancel", markAppointmentCancelled);
+
+// 📝 Create new appointment
+router.post("/", addAppointment);
+
+// 📝 Update an appointment (reschedule, update reason, etc.)
+router.put("/:id", updateAppointment);
+
+// 📝 Update appointment status (Completed, Cancelled, Pending)
+router.patch("/:id/status", updateAppointmentStatus);
 
 export default router;

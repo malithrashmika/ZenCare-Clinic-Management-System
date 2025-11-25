@@ -1,11 +1,13 @@
 import transporter from "../config/emailConfig.js";
 import { appointmentReminderEmail } from "../emails/appointmentReminder.js";
 import { appointmentCreatedEmail } from "../emails/appointmentCreated.js";
+import { appointmentCompletedEmail } from "../emails/appointmentCompleted.js";
 import { appointmentCancelledEmail } from "../emails/appointmentCancelled.js";
 import { appointmentRescheduledEmail } from "../emails/appointmentRescheduled.js";
 import { appointmentExpiredEmail } from "../emails/appointmentExpired.js";
 import { doctorCreated } from "../emails/doctorCreated.js";
 import { patientCreated } from "../emails/patientCreated.js";
+import { invoiceEmail } from "../emails/invoiceEmail.js";
 
 
 export const sendEmail = async ({to, subject, html}) => {
@@ -54,6 +56,18 @@ export const sendAppointmentCancelled = (appointment) =>
     html: appointmentCancelledEmail(appointment)
   });
 
+export const sendAppointmentCompleted = async (appointment) => {
+  if (!appointment.patient?.email) return;
+
+  await sendEmail({
+    to: appointment.patient.email,
+    subject: "Thank you for visiting Zencare Clinic",
+    html: appointmentCompletedEmail(appointment),
+  });
+
+  console.log(`📧 Completed email sent to ${appointment.patient.email}`);
+};
+
 export const sendAppointmentRescheduled = (appointment) =>
   sendEmail({
     to:appointment.patient.email,
@@ -86,3 +100,18 @@ export const sendUserCreated = (user) =>
     subject:"Welcome to Zencare Clinic",
     html: userCreated(user)
   });
+
+export const sendInvoiceEmail = async (invoice, appointment) => {
+  if (!appointment?.patient?.email) {
+    console.error("❌ No patient email found for invoice");
+    return;
+  }
+
+  await sendEmail({
+    to: appointment.patient.email,
+    subject: "Your Appointment Invoice",
+    html: invoiceEmail(invoice, appointment),
+  });
+
+  console.log(`📧 Invoice email sent to ${appointment.patient.email}`);
+};

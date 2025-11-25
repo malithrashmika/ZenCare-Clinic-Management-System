@@ -4,9 +4,9 @@ export const appointmentRescheduledEmail = (appointment) => `
       <h2 style="color:#1976d2;text-align:center;">Zencare Clinic</h2>
       <hr style="border:none;border-top:1px solid #eee;margin:20px 0;">
       <h3>🔁 Appointment Rescheduled</h3>
-      <p style="font-size:16px;color:#444;">Dear <b>${appointment.patientName}</b>, your appointment has been successfully rescheduled.</p>
+      <p style="font-size:16px;color:#444;">Dear <b>${appointment.patient.name}</b>, your appointment has been successfully rescheduled.</p>
       <ul style="font-size:15px;color:#333;line-height:1.6;">
-        <li><strong>Doctor:</strong> ${appointment.doctorName}</li>
+        <li><strong>Doctor:</strong> ${appointment.doctor.name}</li>
         <li><strong>New Date:</strong> ${new Date(appointment.date).toLocaleDateString()}</li>
         <li><strong>New Time:</strong> ${new Date(appointment.date).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })}</li>
       </ul>

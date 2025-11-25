@@ -1,32 +1,45 @@
 import Invoice from "../models/invoice.js";
-import { sendEmail } from "./emailService.js";
-import { invoiceEmail } from "../emails/invoiceEmail.js";
+import Appointment from "../models/appointment.js";
+import { sendInvoiceEmail } from "./emailService.js";
 
 export const createInvoiceForAppointment = async (appointment) => {
-  // Ensure required values exist
-  if (!appointment?.patient || !appointment?.doctor) {
-    throw new Error("Appointment missing required data");
-  }
+    console.log("💰 Creating invoice for appointment:", appointment._id);
+    console.log("💰 Appointment:", appointment);
+  try {
+    // Ensure populated
+    const populated =
+      appointment.patient && appointment.doctor
+        ? appointment
+        : await Appointment.findById(appointment._id).populate("patient doctor");
 
-  const invoice = await Invoice.create({
-    appointment: appointment._id,
-    patient: appointment.patient._id,
-    doctor: appointment.doctor._id,
-    totalAmount: appointment.fee || 0,
-  });
+    // 1️⃣ Check for existing invoice
+    const existing = await Invoice.findOne({ appointment: populated._id });
+    if (existing) return existing;
 
-  //  Send Invoice email to patient
-  if (appointment.patient.email) {
-    await sendEmail({
-      to: appointment.patient.email,
-      subject: "Your Invoice",
-      html: invoiceEmail(appointment, invoice),
+    // 2️⃣ Calculate charges
+    const baseCharge = populated.doctor?.consultationFee || 1000;
+    const totalCost = baseCharge;
+
+    // 3️⃣ Create invoice
+    const invoice = new Invoice({
+      appointment: appointment._id,
+      patient: appointment.patient?._id,
+      doctor: appointment.doctor?._id,
+      amount: totalCost,
+      dateIssued: new Date(),
+      status: "Pending",
     });
 
-    console.log(
-      `📧 Invoice emailed to ${appointment.patient.email}`
-    );
-  }
+    const savedInvoice = await invoice.save();
+    console.log("💰 Invoice created:", savedInvoice._id);
 
-  return invoice;
+    // 4️⃣ Send invoice email
+    await sendInvoiceEmail(savedInvoice, populated);
+
+    return savedInvoice;
+
+  } catch (error) {
+    console.error("❌ createInvoiceForAppointment error:", error);
+    throw new Error("Invoice creation failed");
+  }
 };
