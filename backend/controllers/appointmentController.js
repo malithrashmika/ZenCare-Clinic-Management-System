@@ -143,6 +143,8 @@ export const updateAppointment = async (req, res) => {
     if (req.body.reason !== undefined) allowed.reason = req.body.reason;
     if (req.body.doctor && isValidObjectId(req.body.doctor)) allowed.doctor = req.body.doctor;
     if (req.body.patient && isValidObjectId(req.body.patient)) allowed.patient = req.body.patient;
+    allowed.status = "Rescheduled";
+
 
     const appointment = await Appointment.findByIdAndUpdate(id, { $set: allowed }, { new: true });
     if (!appointment) return res.status(404).json({ message: "Appointment not found" });
@@ -180,7 +182,7 @@ export const updateAppointmentStatus = async (req, res) => {
     const { status } = req.body;
 
     if (!isValidObjectId(id)) return res.status(400).json({ message: "Invalid appointment id" });
-    if (!status || !["Pending", "Scheduled", "Completed", "Cancelled", "Expired"].includes(status)) {
+    if (!status || !["Pending", "Scheduled", "Completed", "Rescheduled","Cancelled", "Expired"].includes(status)) {
       return res.status(400).json({ message: "Invalid status value" });
     }
 
