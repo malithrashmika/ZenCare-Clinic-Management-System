@@ -1,60 +1,117 @@
 import User from "../models/user.js";
 import { sendUserCreated } from "../services/emailService.js";
-// Get all users
-export const getUser = async (req, res) => {
-  const users = await User.find();
-  res.json(users);
-};
+import bcrypt from "bcryptjs";
 
-// Add new user
-export const addUser = async (req, res) => {
+// ================== GET ALL USERS ==================
+// Admin only
+export const getUsers = async (req, res) => {
   try {
-    const existingUser = await User.findOne({ email: req.body.email });
-    if (existingUser) {
-      return res.status(400).json({ message: "User already exists" });
-    }
-    const user = new User(req.body);
-    const saved = await user.save();
-    await sendUserCreated(saved);
-    res.status(201).json(saved);
+    const users = await User.find().select("-password"); // exclude passwords
+    res.status(200).json(users);
   } catch (err) {
-    if (err.code === 11000) {
-      return res.status(400).json({ message: "Duplicate entry detected" });
-    } 
-    res.status(400).json({ message: err.message });
+    console.error("❌ getUsers error:", err);
+    res.status(500).json({ message: "Failed to fetch users" });
   }
 };
-// Delete user
-export const deleteUser = async (req, res) => {
-  try { 
-    const user = await User.findByIdAndDelete(req.params.id);
-    if (!user) return res.status(404).json({ message: "User not found" });
-    res.status(200).json({ message: "User deleted successfully" });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  } 
-};
-// Get user by ID
+
+// ================== GET USER BY ID ==================
+// Admin can fetch any user, user can fetch own profile
 export const getUserById = async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id).select("-password");
+    if (!user) return res.status(404).json({ message: "User not found" });
+
+    // Ownership check: normal users can only access their own profile
+    if (req.user.role !== "admin" && req.user.id !== user._id.toString()) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    res.status(200).json(user);
+  } catch (err) {
+    console.error("❌ getUserById error:", err);
+    res.status(500).json({ message: "Failed to fetch user" });
+  }
+};
+
+// ================== CREATE NEW USER ==================
+// Admin only
+export const addUser = async (req, res) => {
+  try {
+    const { name, email, password, role } = req.body;
+
+    if (!name || !email || !password) {
+      return res.status(400).json({ message: "Name, email and password are required" });
+    }
+
+    const existingUser = await User.findOne({ email });
+    if (existingUser) return res.status(400).json({ message: "User already exists" });
+
+    // Hash password
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const user = await User.create({
+      name,
+      email,
+      password: hashedPassword,
+      role: role || "user",
+    });
+
+    await sendUserCreated(user); // send welcome email
+
+    const userWithoutPassword = user.toObject();
+    delete userWithoutPassword.password;
+
+    res.status(201).json({ message: "User created successfully", user: userWithoutPassword });
+  } catch (err) {
+    console.error("❌ addUser error:", err);
+    res.status(500).json({ message: "Failed to create user" });
+  }
+};
+
+// ================== UPDATE USER ==================
+// Admin can update any user, user can update own profile
+export const updateUser = async (req, res) => {
   try {
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: "User not found" });
-    res.status(200).json(user);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
+
+    // Ownership check
+    if (req.user.role !== "admin" && req.user.id !== user._id.toString()) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    // Only allow updating specific fields
+    const updates = {};
+    if (req.body.name) updates.name = req.body.name;
+    if (req.body.email) updates.email = req.body.email;
+    if (req.body.password) updates.password = await bcrypt.hash(req.body.password, 10);
+    if (req.body.role && req.user.role === "admin") updates.role = req.body.role; // only admin can update roles
+
+    const updatedUser = await User.findByIdAndUpdate(req.params.id, updates, { new: true, runValidators: true }).select("-password");
+
+    res.status(200).json({ message: "User updated successfully", user: updatedUser });
+  } catch (err) {
+    console.error("❌ updateUser error:", err);
+    res.status(500).json({ message: "Failed to update user" });
   }
 };
-// Update user
-export const updateUser = async (req, res) => {   
+
+// ================== DELETE USER ==================
+// Admin only
+export const deleteUser = async (req, res) => {
   try {
-    const user = await User.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      { new: true, runValidators: true }
-    );
+    const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: "User not found" });
-    res.status(200).json({ message: "User updated successfully", user });
-  } catch (error) {
-    res.status(400).json({ message: error.message });
-  } 
+
+    // Prevent self-delete
+    if (req.user.id === user._id.toString()) {
+      return res.status(400).json({ message: "You cannot delete yourself" });
+    }
+
+    await user.remove();
+    res.status(200).json({ message: "User deleted successfully" });
+  } catch (err) {
+    console.error("❌ deleteUser error:", err);
+    res.status(500).json({ message: "Failed to delete user" });
+  }
 };

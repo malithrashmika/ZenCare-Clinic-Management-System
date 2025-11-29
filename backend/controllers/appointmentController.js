@@ -4,6 +4,9 @@ import Appointment from "../models/appointment.js";
 import Patient from "../models/patient.js";
 import Doctor from "../models/doctor.js";
 import Invoice from "../models/invoice.js";
+import {
+  validateDoctorAvailability
+} from "../utils/appointmentValidator.js";
 
 import {
   sendAppointmentCreated,
@@ -89,6 +92,11 @@ export const addAppointment = async (req, res) => {
     const doctor = await Doctor.findById(doctorId);
     if (!doctor) return res.status(404).json({ message: "Doctor not found" });
 
+    const check = await validateDoctorAvailability(doctor._id, date);
+    if (!check.valid) {
+      return res.status(400).json({ message: check.message });
+    }
+
     // Create appointment using ObjectId types (prevents storing plain strings)
     const appointment = new Appointment({
       patient: patient,
@@ -142,6 +150,18 @@ export const updateAppointment = async (req, res) => {
     if (req.body.date) allowed.date = new Date(req.body.date);
     if (req.body.reason !== undefined) allowed.reason = req.body.reason;
     if (req.body.doctor && isValidObjectId(req.body.doctor)) allowed.doctor = req.body.doctor;
+
+    if (allowed.date || allowed.doctor) {
+      const check = await validateDoctorAvailability(
+        allowed.doctor || appointment.doctor,
+        allowed.date || appointment.date
+      );
+
+      if (!check.valid) {
+        return res.status(400).json({ message: check.message });
+      }
+    }
+
     if (req.body.patient && isValidObjectId(req.body.patient)) allowed.patient = req.body.patient;
     allowed.status = "Rescheduled";
 
@@ -182,7 +202,7 @@ export const updateAppointmentStatus = async (req, res) => {
     const { status } = req.body;
 
     if (!isValidObjectId(id)) return res.status(400).json({ message: "Invalid appointment id" });
-    if (!status || !["Pending", "Scheduled", "Completed", "Rescheduled","Cancelled", "Expired"].includes(status)) {
+    if (!status || !["Pending", "Scheduled", "Completed", "Rescheduled", "Cancelled", "Expired"].includes(status)) {
       return res.status(400).json({ message: "Invalid status value" });
     }
 

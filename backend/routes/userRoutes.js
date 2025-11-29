@@ -1,9 +1,21 @@
 import express from "express";
-import { getUser, addUser } from "../controllers/userController.js";
+import {
+  getUsers,
+  addUser,
+  updateUser,
+  deleteUser,
+} from "../controllers/userController.js";
+import { requireAuth } from "../middleware/auth.js";
 
 const router = express.Router();
 
-router.get("/", getUser);
-router.post("/", addUser);
+// Admin only
+router.get("/", requireAuth(["admin"]), getUsers);
+router.post("/", requireAuth(["admin"]), addUser);
+router.put("/:id", requireAuth(["admin"]), updateUser);
+router.delete("/:id", requireAuth(["admin"]), deleteUser);
+
+// Admin or the user themselves
+//router.get("/:id", requireAuth(["admin", "user"]), getUserById);
 
 export default router;
