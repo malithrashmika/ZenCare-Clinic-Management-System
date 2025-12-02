@@ -29,6 +29,11 @@ const doctorSchema = new mongoose.Schema(
       type: String, // Example: "09:00 AM - 05:00 PM"
       required: true,
     },
+    channelFee: {
+      type: Number,
+      required: true,
+      default: 0,
+    },
   },
   { versionKey: false, timestamps: true }
 );

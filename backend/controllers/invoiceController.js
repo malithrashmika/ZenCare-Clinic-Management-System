@@ -1,5 +1,6 @@
 import Invoice from "../models/invoice.js";
 import Appointment from "../models/appointment.js";
+import appointment from "../models/appointment.js";
 
 // Get all invoices
 export const getInvoices = async (req, res) => {
@@ -28,21 +29,45 @@ export const getInvoiceById = async (req, res) => {
   }
 };
 
-// Create invoice manually (optional, mostly automatic)
-export const createInvoice = async (req, res) => {
+/**
+ * Create invoice for a given appointment
+ * @param {Object} appointmentObj - Populated appointment object
+ */
+export const createInvoiceForAppointment= async (appointmentObj) => {
   try {
-    const { appointmentId } = req.body;
-    const appointment = await Appointment.findById(appointmentId)
-      .populate("patient doctor");
+    // Ensure doctor and patient are populated
+    const appointment = await Appointment.findById(appointmentObj._id)
+      .populate("patient")
+      .populate("doctor");
 
-    if (!appointment) return res.status(404).json({ message: "Appointment not found" });
+    if (!appointment) throw new Error("Appointment not found");
+    if (!appointment.patient) throw new Error("Patient info missing");
+    if (!appointment.doctor) throw new Error("Doctor info missing");
 
-    const existing = await Invoice.findOne({ appointment: appointment._id });
-    if (existing) return res.status(400).json({ message: "Invoice already exists" });
+    // Check if invoice already exists
+    const existingInvoice = await Invoice.findOne({ appointment: appointment._id });
+    if (existingInvoice) {
+      console.log("⚠ Invoice already exists for appointment", appointment._id);
+      return existingInvoice;
+    }
 
-    const invoice = await Invoice.create({ appointment: appointment._id });
-    res.status(201).json({ message: "Invoice created", invoice });
+    // Safely fetch doctor's channel fee
+    const doctorFee = appointment.doctor?.channelFee ?? 0;
+
+    // Create invoice
+    const invoice = await Invoice.create({
+      appointment: appointment._id,
+      patient: appointment.patient._id,
+      doctor: appointment.doctor._id,
+      doctorChannelFee: doctorFee,
+      totalAmount: doctorFee,
+      status: "Pending"
+    });
+
+    console.log("💰 Invoice created for appointment", appointment._id);
+    return invoice;
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error("❌ createInvoiceForAppointment error:", error);
+    throw new Error("Invoice creation failed");
   }
 };

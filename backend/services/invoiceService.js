@@ -17,15 +17,16 @@ export const createInvoiceForAppointment = async (appointment) => {
     if (existing) return existing;
 
     // 2️⃣ Calculate charges
-    const baseCharge = populated.doctor?.consultationFee || 1000;
-    const totalCost = baseCharge;
+    const doctorChannelFee = populated.doctor?.channelFee || 1000;
+    const totalCost = doctorChannelFee;
 
     // 3️⃣ Create invoice
     const invoice = new Invoice({
       appointment: appointment._id,
       patient: appointment.patient?._id,
       doctor: appointment.doctor?._id,
-      amount: totalCost,
+      doctorChannelFee: doctorChannelFee,
+      totalAmount: totalCost,
       dateIssued: new Date(),
       status: "Pending",
     });

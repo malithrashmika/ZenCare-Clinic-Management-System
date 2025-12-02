@@ -29,7 +29,7 @@ const ensurePopulated = async (appointment) => {
   // Re-fetch with populate to ensure nested fields present
   return await Appointment.findById(appointment._id)
     .populate("patient", "name email phone")
-    .populate("doctor", "name email specialization phone");
+    .populate("doctor", "name email specialization phone channelFee");
 };
 
 // -------------------- Controller Methods --------------------
@@ -43,7 +43,7 @@ export const getAppointments = async (req, res) => {
 
     const appointments = await Appointment.find(filter)
       .populate("patient", "name email phone")
-      .populate("doctor", "name specialization")
+      .populate("doctor", "name specialization channelFee phone")
       .sort({ createdAt: -1 });
 
     return res.status(200).json(appointments);
@@ -61,7 +61,7 @@ export const getAppointmentById = async (req, res) => {
 
     const appointment = await Appointment.findById(id)
       .populate("patient", "name email phone")
-      .populate("doctor", "name specialization phone");
+      .populate("doctor", "name specialization phone channelFee");
 
     if (!appointment) return res.status(404).json({ message: "Appointment not found" });
 

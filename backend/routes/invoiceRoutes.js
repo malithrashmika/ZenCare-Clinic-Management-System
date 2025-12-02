@@ -1,5 +1,5 @@
 import express from "express";
-import { getInvoices, getInvoiceById, createInvoice } from "../controllers/invoiceController.js";
+import { getInvoices, getInvoiceById, createInvoiceForAppointment } from "../controllers/invoiceController.js";
 
 const router = express.Router();
 
@@ -10,6 +10,6 @@ router.get("/", getInvoices);
 router.get("/:id", getInvoiceById);
 
 // Create invoice manually (optional)
-router.post("/", createInvoice);
+router.post("/", createInvoiceForAppointment);
 
 export default router;
