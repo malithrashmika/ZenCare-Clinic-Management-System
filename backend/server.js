@@ -4,8 +4,6 @@ import cors from "cors";
 import connectDB from "./config/db.js";
 import {startAgenda} from "./agenda.js";
 import routes from "./routes/index.js";
-import invoiceRoutes from "./routes/invoiceRoutes.js";
-import authRoutes from "./routes/authRoutes.js";
 
 dotenv.config();
 
@@ -22,15 +20,8 @@ app.get("/", (req, res) => {
 
 // Routes
 app.use("/", routes);
-app.use("/api/invoices", invoiceRoutes);
-app.use("/api/auth", authRoutes);
 
-
-
-// Connect DB and start Agenda
 connectDB();
-
-// ✅ Start Agenda
 startAgenda();
 
 const PORT = process.env.PORT || 5000;

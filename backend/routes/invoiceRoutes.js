@@ -9,7 +9,7 @@ router.get("/", getInvoices);
 // Get invoice by ID
 router.get("/:id", getInvoiceById);
 
-// Create invoice manually (optional)
+// Create invoice manually 
 router.post("/", createInvoiceForAppointment);
 
 export default router;
