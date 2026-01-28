@@ -12,13 +12,13 @@ import { requireAuth } from "../middleware/auth.js";
 const router = express.Router();
 
 
-router.get("/",requireAuth(["admin", "receptionist", "doctor"]),getPatients);
+router.get("/",requireAuth(["admin", "receptionist", "doctor", "customer"]),getPatients);
 
-router.get("/:id",requireAuth(["admin", "receptionist", "doctor"]),getPatientById);
+router.get("/:id",requireAuth(["admin", "receptionist", "doctor", "customer"]),getPatientById);
 
-router.post("/",requireAuth(["admin", "receptionist"]),addPatient);
+router.post("/save",requireAuth(["admin", "receptionist", "customer"]),addPatient);
 
-router.put("/:id",requireAuth(["admin", "receptionist"]),updatePatient);
+router.put("/:id",requireAuth(["admin", "receptionist", "customer"]),updatePatient);
 
 router.delete("/:id",requireAuth(["admin"]),deletePatient);
 

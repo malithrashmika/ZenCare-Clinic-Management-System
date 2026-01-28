@@ -25,9 +25,13 @@ const generateRefreshToken = (user) => {
 export const registerUser = async (req, res) => {
   try {
     const { name, email, password, role } = req.body;
+    console.log(`Registration attempt for: ${email}`);
 
     const exists = await User.findOne({ email });
-    if (exists) return res.status(400).json({ message: "Email already exists" });
+    if (exists) {
+      console.log(`User already exists: ${email}`);
+      return res.status(400).json({ message: "Email already exists" });
+    }
 
     const user = await User.create({ name, email, password, role });
 
@@ -41,18 +45,27 @@ export const registerUser = async (req, res) => {
 export const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
+    console.log(`Attempting login for: ${email}`);
 
     const user = await User.findOne({ email }).select("+password");
-    if (!user) return res.status(400).json({ message: "Invalid email or password" });
+    if (!user) {
+      console.log(`User not found: ${email}`);
+      return res.status(400).json({ message: "Invalid email or password" });
+    }
 
     const match = await user.comparePassword(password);
-    if (!match) return res.status(400).json({ message: "Invalid email or password" });
+    if (!match) {
+      console.log(`Password mismatch for: ${email}`);
+      return res.status(400).json({ message: "Invalid email or password" });
+    }
 
     const accessToken = generateAccessToken(user);
     const refreshToken = generateRefreshToken(user);
 
     user.refreshToken = refreshToken;
     await user.save();
+
+    console.log(`Login successful for: ${email}`);
 
     // Send refresh token via http-only cookie
     res.cookie("refreshToken", refreshToken, {
@@ -64,9 +77,11 @@ export const loginUser = async (req, res) => {
 
     res.json({ accessToken, user });
   } catch (err) {
+    console.error(`Login error for ${req.body.email}:`, err);
     res.status(500).json({ message: err.message });
   }
 };
+
 
 // REFRESH TOKEN
 export const refreshToken = async (req, res) => {
@@ -75,7 +90,7 @@ export const refreshToken = async (req, res) => {
 
     if (!token) return res.status(401).json({ message: "No refresh token" });
 
-    const decoded = jwt.verify(token, process.env.JWT_REFRESH_SECRET);
+    const decoded = jwt.verify(token, process.env.REFRESH_SECRET);
     const user = await User.findById(decoded.id);
 
     if (!user || user.refreshToken !== token)

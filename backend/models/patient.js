@@ -9,7 +9,7 @@ const patientSchema = new mongoose.Schema(
     },
     age: {
       type: Number,
-      required: true,
+      required: false,
     },
     gender: {
       type: String,
@@ -21,6 +21,10 @@ const patientSchema = new mongoose.Schema(
       required: true,
       unique: true,
     },
+    dateOfBirth: {
+      type: String,
+      required: true,
+    },
     address: {
       type: String,
       required: true,
@@ -29,11 +33,30 @@ const patientSchema = new mongoose.Schema(
       type: String,
       required: false,
     },
+    notes: {
+      type: String,
+      required: false,
+    },
+    status: {
+      type: String,
+      enum: ["Active", "Inactive"],
+      default: "Active",
+    },
   },
   {
     versionKey: false,
     timestamps: true,
+    toJSON: {
+      virtuals: true,
+      transform: (doc, ret) => {
+        ret.id = ret._id;
+        delete ret._id;
+        return ret;
+      },
+    },
+    toObject: { virtuals: true },
   }
 );
+
 
 export default mongoose.model("Patient", patientSchema);

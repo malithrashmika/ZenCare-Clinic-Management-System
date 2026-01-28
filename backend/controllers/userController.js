@@ -46,17 +46,18 @@ export const addUser = async (req, res) => {
     const existingUser = await User.findOne({ email });
     if (existingUser) return res.status(400).json({ message: "User already exists" });
 
-    // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
-
     const user = await User.create({
       name,
       email,
-      password: hashedPassword,
+      password,
       role: role || "user",
     });
 
-    await sendUserCreated(user); // send welcome email
+    try {
+      await sendUserCreated(user); // send welcome email
+    } catch (err) {
+      console.error("❌ sendUserCreated error:", err);
+    }
 
     const userWithoutPassword = user.toObject();
     delete userWithoutPassword.password;
@@ -108,7 +109,7 @@ export const deleteUser = async (req, res) => {
       return res.status(400).json({ message: "You cannot delete yourself" });
     }
 
-    await user.remove();
+    await User.findByIdAndDelete(user._id);
     res.status(200).json({ message: "User deleted successfully" });
   } catch (err) {
     console.error("❌ deleteUser error:", err);

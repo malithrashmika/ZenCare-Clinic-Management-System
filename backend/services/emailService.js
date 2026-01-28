@@ -12,22 +12,14 @@ import { invoiceEmail } from "../emails/invoiceEmail.js";
 
 export const sendEmail = async ({to, subject, html}) => {
   if (!to) {
-    console.error("❌ Email send failed: No recipient address provided.");
+    console.error("❌ Email (STUB) failed: No recipient address provided.");
     return;
   }
 
-  try {
-    await transporter.sendMail({
-      from: `"Zencare Clinic" <${process.env.EMAIL_USER}>`,
-      to,
-      subject,
-      html,
-    });
-
-    console.log(`📧 Email sent to ${to} | Subject: ${subject}`);
-  } catch (err) {
-    console.error("❌ Error sending email:", err.message);
-  }
+  // Bypass SMTP and just log
+  console.log(`[EMAIL STUB] Simulation: Email would be sent to ${to}`);
+  console.log(`[EMAIL STUB] Subject: ${subject}`);
+  return Promise.resolve();
 };
 
 // Specialized email senders

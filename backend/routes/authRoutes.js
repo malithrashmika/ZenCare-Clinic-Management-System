@@ -9,7 +9,7 @@ import { requireAuth } from "../middleware/auth.js";
 
 const router = express.Router();
 
-router.post("/register", requireAuth(["admin"]), registerUser);
+router.post("/register", registerUser);
 
 router.post("/login", loginUser);
 

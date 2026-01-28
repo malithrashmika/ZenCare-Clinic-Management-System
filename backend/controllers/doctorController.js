@@ -1,31 +1,59 @@
 import Doctor from "../models/doctor.js";
 import { sendDoctorCreated } from "../services/emailService.js";
 
-// Get all doctors
+// Get all doctors with filters
 export const getDoctors = async (req, res) => {
   try {
-    const doctors = await Doctor.find().sort({ createdAt: -1 });
+    const { search, specialization, status } = req.query;
+    let query = {};
+
+    if (search) {
+      query.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { specialization: { $regex: search, $options: "i" } },
+        { email: { $regex: search, $options: "i" } },
+      ];
+    }
+    if (specialization && specialization !== "all") query.specialization = specialization;
+    if (status && status !== "all") query.status = status;
+
+    const doctors = await Doctor.find(query).sort({ createdAt: -1 });
     res.status(200).json(doctors);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
 
+
 // Add new doctor
 export const addDoctor = async (req, res) => {
   try {
-    const existingDoctor = await Doctor.findOne({ email: req.body.email });
+    const { email, phone } = req.body;
+    const existingEmail = await Doctor.findOne({ email });
 
-    if (existingDoctor) {
-      return res.status(400).json({ message: "Doctor already exists" });
+    if (existingEmail) {
+      return res.status(400).json({ message: `Doctor with email ${email} already exists.` });
     }
+
+    if (phone) {
+      const existingPhone = await Doctor.findOne({ phone });
+      if (existingPhone) {
+        return res.status(400).json({ message: `Doctor with phone number ${phone} already exists.` });
+      }
+    }
+
     const doctor = new Doctor(req.body);
     await doctor.save();
-    await sendDoctorCreated(doctor);
+    try {
+      await sendDoctorCreated(doctor);
+    } catch (emailErr) {
+      console.error("Failed to send welcome email:", emailErr.message);
+    }
     res.status(201).json({ message: "Doctor added successfully", doctor });
   } catch (error) {
     if (error.code === 11000) {
-      return res.status(400).json({ message: "Duplicate entry detected" });
+      const field = Object.keys(error.keyPattern)[0];
+      return res.status(400).json({ message: `Duplicate entry: ${field} already exists.` });
     }
     res.status(400).json({ message: error.message });
   }
@@ -53,6 +81,10 @@ export const updateDoctor = async (req, res) => {
 
     res.status(200).json({ message: "Doctor updated successfully", doctor });
   } catch (error) {
+    if (error.code === 11000) {
+      const field = Object.keys(error.keyPattern)[0];
+      return res.status(400).json({ message: `Duplicate entry: ${field} already exists.` });
+    }
     res.status(400).json({ message: error.message });
   }
 };

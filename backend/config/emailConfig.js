@@ -3,15 +3,13 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-const transporter = nodemailer.createTransport({
-  service: "gmail", // or "outlook", "yahoo", etc.
-  auth: {
-    user: process.env.EMAIL_USER, // your email (from .env)
-    pass: process.env.EMAIL_PASS, // app password (not your real password)
-  },
-});
+const transporter = {
+  sendMail: () => Promise.resolve({ messageId: "stub" }),
+  verify: (cb) => cb(null, true)
+};
 
 // Optional: verify transporter on startup
+/*
 transporter.verify((error, success) => {
   if (error) {
     console.error("❌ Email transporter connection failed:", error.message);
@@ -19,5 +17,6 @@ transporter.verify((error, success) => {
     console.log("✅ Email transporter ready to send messages");
   }
 });
+*/
 
 export default transporter;

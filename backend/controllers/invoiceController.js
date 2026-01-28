@@ -1,6 +1,5 @@
 import Invoice from "../models/invoice.js";
 import Appointment from "../models/appointment.js";
-import appointment from "../models/appointment.js";
 
 // Get all invoices
 export const getInvoices = async (req, res) => {
@@ -69,5 +68,16 @@ export const createInvoiceForAppointment= async (appointmentObj) => {
   } catch (error) {
     console.error("❌ createInvoiceForAppointment error:", error);
     throw new Error("Invoice creation failed");
+  }
+};
+
+export const updateInvoiceStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+    const invoice = await Invoice.findByIdAndUpdate(id, { status }, { new: true });
+    res.status(200).json(invoice);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
   }
 };

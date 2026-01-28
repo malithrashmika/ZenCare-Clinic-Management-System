@@ -23,11 +23,18 @@ const doctorSchema = new mongoose.Schema(
     },
     availableDays: {
       type: [String], // Example: ["Monday", "Wednesday", "Friday"]
-      required: true,
+      required: false,
+      default: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
     },
     availableTime: {
       type: String, // Example: "09:00 AM - 05:00 PM"
-      required: true,
+      required: false,
+      default: "09:00 AM - 05:00 PM"
+    },
+    status: {
+      type: String,
+      enum: ["Active", "On Leave"],
+      default: "Active",
     },
     channelFee: {
       type: Number,
@@ -35,7 +42,19 @@ const doctorSchema = new mongoose.Schema(
       default: 0,
     },
   },
-  { versionKey: false, timestamps: true }
+  {
+    versionKey: false,
+    timestamps: true,
+    toJSON: {
+      virtuals: true,
+      transform: (doc, ret) => {
+        ret.id = ret._id;
+        delete ret._id;
+        return ret;
+      },
+    },
+    toObject: { virtuals: true },
+  }
 );
 
 export default mongoose.model("Doctor", doctorSchema);

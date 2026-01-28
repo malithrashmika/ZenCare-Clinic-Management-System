@@ -1,48 +1,49 @@
 import express from "express";
 import {
-  addPatient,
-  getPatients,
-  getPatientById,
-  updatePatient,
-  deletePatient,
-} from "../controllers/patientController.js";
+  addDoctor,
+  getDoctors,
+  getDoctorById,
+  updateDoctor,
+  deleteDoctor,
+} from "../controllers/doctorController.js";
 
 import { requireAuth } from "../middleware/auth.js";
 
 const router = express.Router();
 
-// GET /patients → admin, receptionist, doctor
 router.get(
   "/",
-  requireAuth(["admin", "receptionist", "doctor"]),
-  getPatients
+  requireAuth(["admin", "receptionist", "doctor", "customer"]),
+  getDoctors
 );
+
 
 
 router.get(
   "/:id",
-  requireAuth(["admin", "receptionist", "doctor"]),
-  getPatientById
+  requireAuth(["admin", "receptionist", "doctor", "customer"]),
+  getDoctorById
 );
 
 
 router.post(
   "/",
   requireAuth(["admin", "receptionist"]),
-  addPatient
+  addDoctor
 );
 
 router.put(
   "/:id",
   requireAuth(["admin", "receptionist"]),
-  updatePatient
+  updateDoctor
 );
 
 
 router.delete(
   "/:id",
   requireAuth(["admin"]),
-  deletePatient
+  deleteDoctor
 );
+
 
 export default router;

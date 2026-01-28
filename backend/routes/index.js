@@ -5,14 +5,17 @@ import userRoutes from "./userRoutes.js";
 import patientRoutes from "./patientRoutes.js";
 import doctorRoutes from "./doctorRoutes.js";
 import appointmentRoutes from "./appointmentRoutes.js";
+import dashboardRoutes from "./dashboardRoutes.js";
 
 const router = express.Router();
 
-router.use("/api/auth", authRoutes);
-router.use("/api/users", userRoutes);
-router.use("/api/patients", patientRoutes);
-router.use("/api/doctors", doctorRoutes);
-router.use("/api/appointments", appointmentRoutes);
-router.use("/api/invoices", invoiceRoutes);
+router.use("/auth", authRoutes);
+router.use("/dashboard", dashboardRoutes);
+router.use("/users", userRoutes);
+
+router.use("/patients", patientRoutes);
+router.use("/doctors", doctorRoutes);
+router.use("/appointments", appointmentRoutes);
+router.use("/invoices", invoiceRoutes);
 
 export default router;
