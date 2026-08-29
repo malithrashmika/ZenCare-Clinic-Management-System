@@ -22,12 +22,12 @@ const doctorSchema = new mongoose.Schema(
       unique: true,
     },
     availableDays: {
-      type: [String], // Example: ["Monday", "Wednesday", "Friday"]
+      type: [String],
       required: false,
       default: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
     },
     availableTime: {
-      type: String, // Example: "09:00 AM - 05:00 PM"
+      type: String,
       required: false,
       default: "09:00 AM - 05:00 PM"
     },

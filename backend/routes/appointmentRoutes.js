@@ -19,7 +19,6 @@ router.get("/check-overlap", requireAuth(["admin", "receptionist", "doctor", "cu
 
 router.get("/:id", requireAuth(["admin", "receptionist", "doctor", "customer"]), getAppointmentById);
 
-
 router.post("/save", requireAuth(["admin", "receptionist", "customer"]), validate(appointmentCreateSchema), addAppointment);
 
 router.put("/:id", requireAuth(["admin", "receptionist"]), updateAppointment);

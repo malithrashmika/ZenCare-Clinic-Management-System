@@ -10,20 +10,15 @@ import { patientCreated } from "../emails/patientCreated.js";
 import { invoiceEmail } from "../emails/invoiceEmail.js";
 import { userCreated } from "../emails/userCreated.js";
 
-
 export const sendEmail = async ({to, subject, html}) => {
   if (!to) {
-    console.error("❌ Email (STUB) failed: No recipient address provided.");
+    console.error("Email (STUB) failed: No recipient address provided.");
     return;
   }
-
-  // Bypass SMTP and just log
   console.log(`[EMAIL STUB] Simulation: Email would be sent to ${to}`);
   console.log(`[EMAIL STUB] Subject: ${subject}`);
   return Promise.resolve();
 };
-
-// Specialized email senders
 
 export const sendAppointmentReminder = (appointment) =>
   sendEmail({
@@ -51,14 +46,12 @@ export const sendAppointmentCancelled = (appointment) =>
 
 export const sendAppointmentCompleted = async (appointment) => {
   if (!appointment.patient?.email) return;
-
   await sendEmail({
     to: appointment.patient.email,
     subject: "Thank you for visiting Zencare Clinic",
     html: appointmentCompletedEmail(appointment),
   });
-
-  console.log(`📧 Completed email sent to ${appointment.patient.email}`);
+  console.log(`Completed email sent to ${appointment.patient.email}`);
 };
 
 export const sendAppointmentRescheduled = (appointment) =>
@@ -96,15 +89,13 @@ export const sendUserCreated = (user) =>
 
 export const sendInvoiceEmail = async (invoice, appointment) => {
   if (!appointment?.patient?.email) {
-    console.error("❌ No patient email found for invoice");
+    console.error("No patient email found for invoice");
     return;
   }
-
   await sendEmail({
     to: appointment.patient.email,
     subject: "Your Appointment Invoice",
     html: invoiceEmail(invoice, appointment),
   });
-
-  console.log(`📧 Invoice email sent to ${appointment.patient.email}`);
+  console.log(`Invoice email sent to ${appointment.patient.email}`);
 };

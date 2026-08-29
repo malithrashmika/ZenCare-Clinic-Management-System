@@ -18,8 +18,6 @@ router.get(
   getDoctors
 );
 
-
-
 router.get(
   "/:id",
   requireAuth(["admin", "receptionist", "doctor", "customer"]),
@@ -39,12 +37,10 @@ router.put(
   updateDoctor
 );
 
-
 router.delete(
   "/:id",
   requireAuth(["admin"]),
   deleteDoctor
 );
-
 
 export default router;

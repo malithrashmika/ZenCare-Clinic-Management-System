@@ -14,11 +14,11 @@ import routes from "./routes/index.js";
 
 dotenv.config();
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.includes("CHANGE_ME") || process.env.JWT_SECRET.length < 32) {
-  console.error("❌ FATAL: JWT_SECRET must be set to a strong random value (openssl rand -hex 32). Current value is weak/placeholder.");
+  console.error("FATAL: JWT_SECRET must be set to a strong random value (openssl rand -hex 32). Current value is weak/placeholder.");
   if (process.env.NODE_ENV === "production") process.exit(1);
 }
 if (!process.env.REFRESH_SECRET || process.env.REFRESH_SECRET.includes("CHANGE_ME") || process.env.REFRESH_SECRET.length < 32) {
-  console.error("❌ FATAL: REFRESH_SECRET must be set to a strong random value.");
+  console.error("FATAL: REFRESH_SECRET must be set to a strong random value.");
   if (process.env.NODE_ENV === "production") process.exit(1);
 }
 const app = express();
@@ -54,15 +54,15 @@ app.use((err, req, res, next) => {
   res.status(status).json({ message });
 });
 const server = app.listen(PORT, "0.0.0.0", async () => {
-  console.log(`🚀 Server is running on port ${PORT}`);
-  console.log(`🔗 API Base URL: http://localhost:${PORT}/api`);
+  console.log(`Server is running on port ${PORT}`);
+  console.log(`API Base URL: http://localhost:${PORT}/api`);
   try {
     await connectDB();
-    console.log("✅ Database connected");
+    console.log("Database connected");
     await startAgenda();
-    console.log("✅ Agenda started");
+    console.log("Agenda started");
   } catch (err) {
-    console.error("❌ Startup error:", err.message);
+    console.error("Startup error:", err.message);
   }
 });
 const shutdown = async (sig) => {

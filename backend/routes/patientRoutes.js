@@ -12,7 +12,6 @@ import { validate, patientCreateSchema, patientUpdateSchema, idParamSchema } fro
 
 const router = express.Router();
 
-
 router.get("/",requireAuth(["admin", "receptionist", "doctor", "customer"]),getPatients);
 
 router.get("/:id",requireAuth(["admin", "receptionist", "doctor", "customer"]),validate(idParamSchema),getPatientById);

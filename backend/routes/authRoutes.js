@@ -1,9 +1,9 @@
 import express from "express";
-import { 
-  registerUser, 
-  loginUser, 
-  refreshToken, 
-  logoutUser 
+import {
+  registerUser,
+  loginUser,
+  refreshToken,
+  logoutUser
 } from "../controllers/authController.js";
 import { requireAuth } from "../middleware/auth.js";
 

@@ -6,7 +6,7 @@ import Invoice from "../models/invoice.js";
 export const getDashboardStats = async (req, res) => {
   try {
     const totalPatients = await Patient.countDocuments();
-    
+
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const tomorrow = new Date(today);
@@ -16,11 +16,11 @@ export const getDashboardStats = async (req, res) => {
       date: { $gte: today, $lt: tomorrow }
     });
 
-    const unpaidInvoices = await Invoice.find({ status: "Pending" });
+    const unpaidInvoices = await Invoice.find({ status: "Pending"});
     const pendingBills = unpaidInvoices.reduce((sum, inv) => sum + inv.totalAmount, 0);
 
-    const completedVisits = await Appointment.countDocuments({ status: "Completed" });
-    const activeDoctors = await Doctor.countDocuments(); // Assume all doctors are active for now
+    const completedVisits = await Appointment.countDocuments({ status: "Completed"});
+    const activeDoctors = await Doctor.countDocuments();
 
     res.json({
       totalPatients,
@@ -29,9 +29,9 @@ export const getDashboardStats = async (req, res) => {
       completedVisits,
       activeDoctors,
       trends: {
-        patients: 12, // Placeholder
-        appointments: 5, // Placeholder
-        revenue: -2.5, // Placeholder
+        patients: 12,
+        appointments: 5,
+        revenue: -2.5,
       }
     });
   } catch (error) {

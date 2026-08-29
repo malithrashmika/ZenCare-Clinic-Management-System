@@ -6,8 +6,8 @@ const InvoiceSchema = new mongoose.Schema({
   doctor: { type: mongoose.Schema.Types.ObjectId, ref: "Doctor", required: true, index: true },
   doctorChannelFee: { type: Number, required: true },
   totalAmount: { type: Number, required: true, default: 0 },
-  status: { type: String, enum: ["Pending", "Paid"], default: "Pending" }
-}, { 
+  status: { type: String, enum: ["Pending", "Paid"], default: "Pending"}
+}, {
   versionKey: false,
   timestamps: true,
   toJSON: {
@@ -22,4 +22,3 @@ const InvoiceSchema = new mongoose.Schema({
 });
 
 export default mongoose.model("Invoice", InvoiceSchema);
-
