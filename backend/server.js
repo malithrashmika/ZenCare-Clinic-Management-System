@@ -25,7 +25,7 @@ const app = express();
 app.set("trust proxy", 1);
 const PORT = process.env.PORT || 5050;
 const allowedOrigins = (process.env.CORS_ORIGINS || "http://localhost:5173,http://localhost:3000").split(",");
-app.use(helmet({ contentSecurityPolicy: false, hats: { maxAge: 31536000, includeSubDomains: true }, crossOriginEmbedderPolicy: false }));
+app.use(helmet({ contentSecurityPolicy: false, hsts: { maxAge: 31536000, includeSubDomains: true }, crossOriginEmbedderPolicy: false }));
 app.use(cookieParser());
 app.use(cors({
   origin: (origin, cb) => {
@@ -35,6 +35,15 @@ app.use(cors({
   credentials: true
 }));
 app.use(express.json({ limit: "10kb" }));
+app.use((req, res, next) => {
+  Object.defineProperty(req, "query", {
+    value: req.query,
+    writable: true,
+    enumerable: true,
+    configurable: true
+  });
+  next();
+});
 app.use(mongoSanitize());
 app.use(hpp());
 app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
