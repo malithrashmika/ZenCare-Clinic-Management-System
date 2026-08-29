@@ -6,20 +6,23 @@ export const getPatients = async (req, res) => {
   try {
     const { search, gender, status } = req.query;
     let query = {};
-
     if (search) {
+      const esc = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       query.$or = [
-        { name: { $regex: search, $options: "i" } },
-        { phone: { $regex: search, $options: "i" } },
-        { email: { $regex: search, $options: "i" } },
+        { name: { $regex: esc, $options: "i" } },
+        { phone: { $regex: esc, $options: "i" } },
+        { email: { $regex: esc, $options: "i" } },
       ];
     }
     if (gender && gender !== "all") query.gender = gender;
-    // Note: status is not in the patient model I saw, but if it's added later, this will work.
-    // For now, let's just stick to what's in the schema.
-
-    const patients = await Patient.find(query).sort({ createdAt: -1 });
-    res.status(200).json(patients);
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const skip = (page - 1) * limit;
+    const [patients, total] = await Promise.all([
+      Patient.find(query).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      Patient.countDocuments(query)
+    ]);
+    res.status(200).json({ data: patients, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -60,10 +63,8 @@ export const addPatient = async (req, res) => {
       }
     }
 
-    const patient = new Patient({
-      ...req.body,
-      age: finalAge
-    });
+    const allowedCreate = (({ name, phone, email, dateOfBirth, gender, address, notes, status }) => ({ name, phone, email, dateOfBirth, gender, address, notes, status }))(req.body);
+    const patient = new Patient({ ...allowedCreate, age: finalAge });
     await patient.save();
     
     try {
@@ -108,8 +109,9 @@ export const getPatientById = async (req, res) => {
 // Update patient
 export const updatePatient = async (req, res) => {
   try {
-    const patient = await Patient.findByIdAndUpdate(req.params
-      .id, req.body, {
+    const allowed = (({ name, phone, email, dateOfBirth, gender, address, notes, status, age }) => ({ name, phone, email, dateOfBirth, gender, address, notes, status, age }))(req.body);
+    Object.keys(allowed).forEach(k => allowed[k] === undefined && delete allowed[k]);
+    const patient = await Patient.findByIdAndUpdate(req.params.id, allowed, {
       new: true,
       runValidators: true,
     });

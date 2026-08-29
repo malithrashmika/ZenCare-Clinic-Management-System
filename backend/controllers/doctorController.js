@@ -1,4 +1,5 @@
 import Doctor from "../models/doctor.js";
+import Appointment from "../models/appointment.js";
 import { sendDoctorCreated } from "../services/emailService.js";
 
 // Get all doctors with filters
@@ -17,8 +18,14 @@ export const getDoctors = async (req, res) => {
     if (specialization && specialization !== "all") query.specialization = specialization;
     if (status && status !== "all") query.status = status;
 
-    const doctors = await Doctor.find(query).sort({ createdAt: -1 });
-    res.status(200).json(doctors);
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const skip = (page - 1) * limit;
+    const [doctors, total] = await Promise.all([
+      Doctor.find(query).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      Doctor.countDocuments(query)
+    ]);
+    res.status(200).json({ data: doctors, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -28,21 +35,14 @@ export const getDoctors = async (req, res) => {
 // Add new doctor
 export const addDoctor = async (req, res) => {
   try {
-    const { email, phone } = req.body;
+    const { name, email, phone, specialization, availableDays, availableTime, status, channelFee } = req.body;
     const existingEmail = await Doctor.findOne({ email });
-
-    if (existingEmail) {
-      return res.status(400).json({ message: `Doctor with email ${email} already exists.` });
-    }
-
+    if (existingEmail) return res.status(400).json({ message: `Doctor with email ${email} already exists.` });
     if (phone) {
       const existingPhone = await Doctor.findOne({ phone });
-      if (existingPhone) {
-        return res.status(400).json({ message: `Doctor with phone number ${phone} already exists.` });
-      }
+      if (existingPhone) return res.status(400).json({ message: `Doctor with phone number ${phone} already exists.` });
     }
-
-    const doctor = new Doctor(req.body);
+    const doctor = new Doctor({ name, email, phone, specialization, availableDays, availableTime, status, channelFee });
     await doctor.save();
     try {
       await sendDoctorCreated(doctor);
@@ -72,7 +72,9 @@ export const getDoctorById = async (req, res) => {
 
 export const updateDoctor = async (req, res) => {
   try {
-    const doctor = await Doctor.findByIdAndUpdate(req.params.id, req.body, {
+    const allowed = (({ name, email, phone, specialization, availableDays, availableTime, status, channelFee }) => ({ name, email, phone, specialization, availableDays, availableTime, status, channelFee }))(req.body);
+    Object.keys(allowed).forEach(k => allowed[k] === undefined && delete allowed[k]);
+    const doctor = await Doctor.findByIdAndUpdate(req.params.id, allowed, {
       new: true,
       runValidators: true,
     });

@@ -8,6 +8,7 @@ import {
 } from "../controllers/doctorController.js";
 
 import { requireAuth } from "../middleware/auth.js";
+import { validate, doctorCreateSchema, doctorUpdateSchema, idParamSchema } from "../middleware/validate.js";
 
 const router = express.Router();
 
@@ -22,19 +23,19 @@ router.get(
 router.get(
   "/:id",
   requireAuth(["admin", "receptionist", "doctor", "customer"]),
+  validate(idParamSchema),
   getDoctorById
 );
-
-
 router.post(
   "/",
   requireAuth(["admin", "receptionist"]),
+  validate(doctorCreateSchema),
   addDoctor
 );
-
 router.put(
   "/:id",
   requireAuth(["admin", "receptionist"]),
+  validate(doctorUpdateSchema),
   updateDoctor
 );
 

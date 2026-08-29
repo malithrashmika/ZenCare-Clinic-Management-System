@@ -47,10 +47,15 @@ agenda.define("send appointment expired email", async (job) => {
   console.log(`📧 Expired email sent to ${appointment.patient.email}`);
 });
 
-// ================== STARTUP ==================
+agenda.on("fail", (err, job) => console.error(`❌ Agenda job ${job.attrs.name} failed:`, err.message));
+agenda.on("error", (err) => console.error("❌ Agenda error:", err.message));
 export const startAgenda = async () => {
   await agenda.start();
   console.log("✅ Agenda started and running...");
+};
+export const stopAgenda = async () => {
+  await agenda.stop();
+  console.log("✅ Agenda stopped");
 };
 
 // ================== HELPERS TO SCHEDULE EMAILS ==================
@@ -64,10 +69,12 @@ export const scheduleAppointmentReminder = (appointment) => {
 };
 
 
-// Schedule expired email exactly at appointment time + some buffer if needed
 export const scheduleAppointmentExpiredEmail = (appointment) =>
   agenda.schedule(new Date(appointment.date).getTime() + 5 * 60 * 1000, "send appointment expired email", {
     appointmentId: appointment._id,
   });
+export const cancelAppointmentJobs = async (appointmentId) => {
+  await agenda.cancel({ "data.appointmentId": appointmentId });
+};
 
 export default agenda;

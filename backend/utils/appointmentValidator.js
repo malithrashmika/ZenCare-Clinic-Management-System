@@ -25,10 +25,12 @@ export const validateDoctorAvailability = async (doctorId, date) => {
     return { valid: false, message: `Doctor is not available on ${dayName}` };
   }
 
-  // Validate time availability
-  const [start, end] = doctor.availableTime.split(" - ");
-  const availableStart = timeToMinutes(start);
-  const availableEnd = timeToMinutes(end);
+  let availableStart, availableEnd;
+  try {
+    const [start, end] = (doctor.availableTime || "09:00 AM - 05:00 PM").split(" - ");
+    availableStart = timeToMinutes(start.trim());
+    availableEnd = timeToMinutes(end.trim());
+  } catch { return { valid: false, message: "Invalid doctor availableTime config" }; }
 
   const appointmentMinutes =
     appointmentDate.getHours() * 60 + appointmentDate.getMinutes();
@@ -40,10 +42,13 @@ export const validateDoctorAvailability = async (doctorId, date) => {
     };
   }
 
-  // Check overlapping appointments
+  const slotMs = 30 * 60 * 1000;
+  const slotStart = new Date(appointmentDate);
+  const slotEnd = new Date(slotStart.getTime() + slotMs);
+  const windowStart = new Date(slotStart.getTime() - slotMs + 1000);
   const overlap = await Appointment.findOne({
     doctor: doctorId,
-    date: appointmentDate,
+    date: { $gte: windowStart, $lt: slotEnd },
     status: { $ne: "Cancelled" },
   });
 

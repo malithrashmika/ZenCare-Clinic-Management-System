@@ -8,6 +8,7 @@ import { appointmentExpiredEmail } from "../emails/appointmentExpired.js";
 import { doctorCreated } from "../emails/doctorCreated.js";
 import { patientCreated } from "../emails/patientCreated.js";
 import { invoiceEmail } from "../emails/invoiceEmail.js";
+import { userCreated } from "../emails/userCreated.js";
 
 
 export const sendEmail = async ({to, subject, html}) => {
@@ -25,11 +26,11 @@ export const sendEmail = async ({to, subject, html}) => {
 // Specialized email senders
 
 export const sendAppointmentReminder = (appointment) =>
-  sendEmail(
-    appointment.patient.email,
-    "Appointment Reminder",
-    appointmentReminderEmail(appointment)
-  );
+  sendEmail({
+    to: appointment.patient.email,
+    subject: "Appointment Reminder",
+    html: appointmentReminderEmail(appointment),
+  });
 
 export const sendAppointmentCreated =async (appointment) =>{
   if (!appointment || !appointment.patient?.email) return;

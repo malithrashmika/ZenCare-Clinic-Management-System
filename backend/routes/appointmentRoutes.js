@@ -9,6 +9,7 @@ import {
 } from "../controllers/appointmentController.js";
 
 import { requireAuth } from "../middleware/auth.js";
+import { validate, appointmentCreateSchema, appointmentStatusSchema } from "../middleware/validate.js";
 
 const router = express.Router();
 
@@ -19,10 +20,10 @@ router.get("/check-overlap", requireAuth(["admin", "receptionist", "doctor", "cu
 router.get("/:id", requireAuth(["admin", "receptionist", "doctor", "customer"]), getAppointmentById);
 
 
-router.post("/save", requireAuth(["admin", "receptionist", "customer"]), addAppointment);
+router.post("/save", requireAuth(["admin", "receptionist", "customer"]), validate(appointmentCreateSchema), addAppointment);
 
 router.put("/:id", requireAuth(["admin", "receptionist"]), updateAppointment);
 
-router.patch("/:id/status", requireAuth(["admin", "doctor"]), updateAppointmentStatus);
+router.patch("/:id/status", requireAuth(["admin", "doctor"]), validate(appointmentStatusSchema), updateAppointmentStatus);
 
 export default router;

@@ -6,8 +6,14 @@ import bcrypt from "bcryptjs";
 // Admin only
 export const getUsers = async (req, res) => {
   try {
-    const users = await User.find().select("-password"); // exclude passwords
-    res.status(200).json(users);
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const skip = (page - 1) * limit;
+    const [users, total] = await Promise.all([
+      User.find().select("-password").sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      User.countDocuments()
+    ]);
+    res.status(200).json({ data: users, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
   } catch (err) {
     console.error("❌ getUsers error:", err);
     res.status(500).json({ message: "Failed to fetch users" });
@@ -46,11 +52,13 @@ export const addUser = async (req, res) => {
     const existingUser = await User.findOne({ email });
     if (existingUser) return res.status(400).json({ message: "User already exists" });
 
+    const allowedRoles = ["admin","doctor","receptionist","customer"];
+    if (role && !allowedRoles.includes(role)) return res.status(400).json({ message: `Invalid role. Allowed: ${allowedRoles.join(", ")}` });
     const user = await User.create({
       name,
       email,
       password,
-      role: role || "user",
+      role: role || "customer",
     });
 
     try {

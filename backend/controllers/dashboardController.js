@@ -16,8 +16,7 @@ export const getDashboardStats = async (req, res) => {
       date: { $gte: today, $lt: tomorrow }
     });
 
-    // Simple revenue calculation (sum of all invoices)
-    const unpaidInvoices = await Invoice.find({ status: "Unpaid" });
+    const unpaidInvoices = await Invoice.find({ status: "Pending" });
     const pendingBills = unpaidInvoices.reduce((sum, inv) => sum + inv.totalAmount, 0);
 
     const completedVisits = await Appointment.countDocuments({ status: "Completed" });

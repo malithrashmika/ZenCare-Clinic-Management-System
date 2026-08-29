@@ -34,19 +34,24 @@ const ensurePopulated = async (appointment) => {
 
 // -------------------- Controller Methods --------------------
 
-// GET /api/appointments?status=&doctor=
+// GET /api/appointments?status=&doctor=&page=&limit=
 export const getAppointments = async (req, res) => {
   try {
     const filter = {};
     if (req.query.status) filter.status = req.query.status;
     if (req.query.doctor && isValidObjectId(req.query.doctor)) filter.doctor = req.query.doctor;
-
-    const appointments = await Appointment.find(filter)
-      .populate("patient", "name email phone")
-      .populate("doctor", "name specialization channelFee phone")
-      .sort({ createdAt: -1 });
-
-    return res.status(200).json(appointments);
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const skip = (page - 1) * limit;
+    const [appointments, total] = await Promise.all([
+      Appointment.find(filter)
+        .populate("patient", "name email phone")
+        .populate("doctor", "name specialization channelFee phone")
+        .sort({ createdAt: -1 })
+        .skip(skip).limit(limit).lean(),
+      Appointment.countDocuments(filter)
+    ]);
+    return res.status(200).json({ data: appointments, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
   } catch (err) {
     console.error("❌ getAppointments error:", err);
     return res.status(500).json({ message: "Failed to fetch appointments" });
@@ -95,13 +100,8 @@ export const addAppointment = async (req, res) => {
     const doctor = await Doctor.findById(doctorId);
     if (!doctor) return res.status(404).json({ message: "Doctor not found" });
     
-    // Skip availability check if it's missing or causes issues
-    /*
     const check = await validateDoctorAvailability(doctor._id, appointmentDate);
-    if (!check.valid) {
-      return res.status(400).json({ message: check.message });
-    }
-    */
+    if (!check.valid) return res.status(400).json({ message: check.message });
 
     // Create appointment using ObjectId types (prevents storing plain strings)
     const appointment = new Appointment({
@@ -150,28 +150,21 @@ export const updateAppointment = async (req, res) => {
   try {
     const { id } = req.params;
     if (!isValidObjectId(id)) return res.status(400).json({ message: "Invalid appointment id" });
-
-    // Only allow certain fields to be updated (avoid accidental overwrite)
+    const existing = await Appointment.findById(id);
+    if (!existing) return res.status(404).json({ message: "Appointment not found" });
     const allowed = {};
     if (req.body.date) allowed.date = new Date(req.body.date);
     if (req.body.reason !== undefined) allowed.reason = req.body.reason;
     if (req.body.doctor && isValidObjectId(req.body.doctor)) allowed.doctor = req.body.doctor;
-
     if (allowed.date || allowed.doctor) {
       const check = await validateDoctorAvailability(
-        allowed.doctor || appointment.doctor,
-        allowed.date || appointment.date
+        allowed.doctor || existing.doctor,
+        allowed.date || existing.date
       );
-
-      if (!check.valid) {
-        return res.status(400).json({ message: check.message });
-      }
+      if (!check.valid) return res.status(400).json({ message: check.message });
     }
-
     if (req.body.patient && isValidObjectId(req.body.patient)) allowed.patient = req.body.patient;
     allowed.status = "Rescheduled";
-
-
     const appointment = await Appointment.findByIdAndUpdate(id, { $set: allowed }, { new: true });
     if (!appointment) return res.status(404).json({ message: "Appointment not found" });
 
@@ -305,16 +298,14 @@ export const checkOverlap = async (req, res) => {
       return res.status(400).json({ message: "doctorId and dateTime are required" });
     }
 
+    const slotMs = 30 * 60 * 1000;
+    const dt = new Date(dateTime);
     const query = {
       doctor: doctorId,
-      date: new Date(dateTime),
+      date: { $gte: new Date(dt.getTime() - slotMs + 1000), $lt: new Date(dt.getTime() + slotMs) },
       status: { $ne: "Cancelled" }
     };
-    
-    if (excludeId && isValidObjectId(excludeId)) {
-      query._id = { $ne: excludeId };
-    }
-
+    if (excludeId && isValidObjectId(excludeId)) query._id = { $ne: excludeId };
     const overlap = await Appointment.findOne(query);
     return res.status(200).json({ hasOverlap: !!overlap });
   } catch (error) {
