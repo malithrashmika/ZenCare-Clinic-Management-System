@@ -60,8 +60,8 @@ export const loginUser = async (req, res) => {
     const isProd = process.env.NODE_ENV === "production";
     res.cookie("refreshToken", refreshToken, {
       httpOnly: true,
-      secure: isProd,
-      sameSite: isProd ? "strict": "lax",
+      secure: true,
+      sameSite: "none",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
@@ -84,8 +84,7 @@ export const refreshToken = async (req, res) => {
     const newRefreshToken = generateRefreshToken(user);
     user.refreshToken = newRefreshToken;
     await user.save();
-    const isProd = process.env.NODE_ENV === "production";
-    res.cookie("refreshToken", newRefreshToken, { httpOnly: true, secure: isProd, sameSite: isProd ? "strict": "lax", maxAge: 7 * 24 * 60 * 60 * 1000 });
+    res.cookie("refreshToken", newRefreshToken, { httpOnly: true, secure: true, sameSite: "none", maxAge: 7 * 24 * 60 * 60 * 1000 });
     res.json({ accessToken: newAccessToken });
   } catch (err) {
     res.status(401).json({ message: "Token expired or invalid"});
@@ -101,8 +100,7 @@ export const logoutUser = async (req, res) => {
         await User.findByIdAndUpdate(decoded.id, { $unset: { refreshToken: 1 } });
       } catch {}
     }
-    const isProd = process.env.NODE_ENV === "production";
-    res.clearCookie("refreshToken", { httpOnly: true, secure: isProd, sameSite: isProd ? "strict": "lax"});
+    res.clearCookie("refreshToken", { httpOnly: true, secure: true, sameSite: "none"});
     res.json({ message: "Logged out"});
   } catch (err) {
     res.status(500).json({ message: "Internal server error"});
